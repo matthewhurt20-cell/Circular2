@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f1117">
+<title>Circular Knitting R&D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg0:#0f1117;--bg1:#181c26;--bg2:#1f2535;--bg3:#252d3d;--bg4:#2e3850;
+  --border:rgba(255,255,255,0.1);--border2:rgba(255,255,255,0.18);
+  --text1:#e8ecf5;--text2:#9aa3b8;--text3:#5c6680;
+  --green:#1D9E75;--purple:#7F77DD;--coral:#D85A30;--pink:#D4537E;--gold:#C9A03B;
+  --amber:#EF9F27;--red:#E24B4A;--lime:#639922;--blue:#378ADD;
+  --green-bg:rgba(29,158,117,0.18);--purple-bg:rgba(127,119,221,0.18);
+  --coral-bg:rgba(216,90,48,0.18);--red-bg:rgba(226,75,74,0.18);
+  --amber-bg:rgba(239,159,39,0.18);--lime-bg:rgba(99,153,34,0.18);--blue-bg:rgba(55,138,221,0.18);
+  --nav-h:64px;--header-h:52px;
+  --font:-apple-system,'Segoe UI',system-ui,sans-serif;--font-mono:'Cascadia Code','Fira Code',monospace;
+  --radius:10px;--radius-lg:14px;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg0);color:var(--text1);font-family:var(--font);font-size:14px}
+#app{display:flex;flex-direction:column;height:100%;position:relative}
+#header{height:var(--header-h);display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:var(--bg1);border-bottom:1px solid var(--border);flex-shrink:0;z-index:10}
+#header .logo{font-size:15px;font-weight:700;letter-spacing:-.02em}
+#header .logo span{color:var(--green)}
+#header-actions{display:flex;gap:8px;align-items:center}
+.hbtn{font-size:11px;padding:6px 11px;border:1px solid var(--border2);border-radius:20px;background:transparent;color:var(--text2);cursor:pointer;white-space:nowrap}
+.hbtn.accent{background:var(--green-bg);border-color:var(--green);color:var(--green);font-weight:600}
+#content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--nav-h) + 8px)}
+#content::-webkit-scrollbar{display:none}
+#nav{position:fixed;bottom:0;left:0;right:0;height:var(--nav-h);background:var(--bg1);border-top:1px solid var(--border);display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+#nav-scroll{display:flex;flex:1;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#nav-scroll::-webkit-scrollbar{display:none}
+.nav-item{flex:1;min-width:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;color:var(--text3);transition:color .15s;padding:4px 2px;border:none;background:transparent;font-family:var(--font)}
+.nav-item.on{color:var(--green)}
+.nav-item .ni{font-size:19px;line-height:1}
+.nav-item .nl{font-size:9px;font-weight:500;white-space:nowrap}
+.panel{padding:12px 14px}
+.section{margin-bottom:20px}
+.section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.section-sub{font-size:11px;color:var(--text2);margin-bottom:12px;line-height:1.5}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin-bottom:10px}
+.card-title{font-size:12px;font-weight:600;color:var(--text2);margin-bottom:10px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px}
+.stat-card .n{font-size:21px;font-weight:700;line-height:1.1}
+.stat-card .l{font-size:10px;color:var(--text2);margin-top:3px}
+.field{margin-bottom:14px}
+.field label{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text2);margin-bottom:5px}
+.field label .val{font-weight:700;color:var(--text1);font-size:13px}
+.field input[type=range]{width:100%;height:36px;accent-color:var(--green);cursor:pointer}
+.field select,.field input[type=number]{width:100%;font-size:14px;padding:10px 12px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg3);color:var(--text1);-webkit-appearance:none}
+.field select:focus,.field input:focus{border-color:var(--green);outline:none}
+.den-label{font-size:10px;color:var(--text3);margin-bottom:4px}
+.risk-item{margin-bottom:12px}
+.risk-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:12px}
+.risk-track{height:8px;border-radius:4px;background:var(--bg3);overflow:hidden}
+.risk-fill{height:100%;border-radius:4px;transition:width .4s ease}
+.badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px;border:1px solid}
+.badge-ok{background:var(--lime-bg);color:#8bca3d;border-color:var(--lime)}
+.badge-warn{background:var(--amber-bg);color:var(--amber);border-color:var(--amber)}
+.badge-danger{background:var(--red-bg);color:var(--red);border-color:var(--red)}
+.badge-green{background:var(--green-bg);color:var(--green);border-color:var(--green)}
+.alert{padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.6;margin-bottom:8px;border-left:3px solid}
+.alert-danger{background:var(--red-bg);color:#f5a5a5;border-color:var(--red)}
+.alert-warn{background:var(--amber-bg);color:var(--amber);border-color:var(--amber)}
+.alert-ok{background:var(--lime-bg);color:#8bca3d;border-color:var(--lime)}
+.alert-info{background:var(--blue-bg);color:#89bfee;border-color:var(--blue)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 18px;font-size:13px;font-weight:600;border:1px solid var(--border2);border-radius:22px;background:var(--bg3);color:var(--text1);cursor:pointer;min-height:44px}
+.btn:active{opacity:.7}
+.btn.primary{background:var(--green-bg);border-color:var(--green);color:var(--green)}
+.btn.success{background:var(--lime-bg);border-color:var(--lime);color:#8bca3d}
+.btn.full{width:100%}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+canvas.main-canvas{display:block;width:100%;border-radius:var(--radius-lg);border:1px solid var(--border);background:#0a0e1a;touch-action:none}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text2)}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.legend-line{width:16px;height:3px;border-radius:2px;flex-shrink:0}
+.lib-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lib-card{border:1px solid var(--border);border-radius:var(--radius-lg);padding:10px;background:var(--bg2)}
+.lib-card.selected{border-color:var(--green);border-width:2px}
+.lib-card canvas{width:100%;height:80px;border-radius:8px;border:none;display:block}
+.lib-card-name{font-size:11px;font-weight:600;margin-top:6px}
+.lib-card-sub{font-size:10px;color:var(--text2);margin-top:2px}
+.lib-card-badges{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.lib-card-btns{display:flex;gap:5px;margin-top:8px}
+.lib-card-btns button{flex:1;font-size:10px;padding:7px 4px;border:1px solid var(--border2);border-radius:8px;background:var(--bg3);color:var(--text2);cursor:pointer;min-height:36px}
+.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cmp-card{border:1px solid var(--border);border-radius:var(--radius);padding:10px;background:var(--bg2)}
+.cmp-card h4{font-size:12px;font-weight:600;margin-bottom:8px}
+.cmp-table{width:100%;font-size:10px;border-collapse:collapse}
+.cmp-table td{padding:3px 0}
+.cmp-table td:last-child{text-align:right;font-weight:600}
+.better{color:var(--lime)!important}.worse{color:var(--red)!important}
+.viz3d-wrap{position:relative;border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--border)}
+.viz3d-hud{position:absolute;top:8px;left:8px;background:rgba(10,14,26,.82);color:var(--text1);font-size:10px;padding:7px 10px;border-radius:8px;line-height:1.7;pointer-events:none;border:1px solid var(--border);max-width:62vw}
+.viz3d-hud strong{color:var(--green)}
+.viz3d-hint{position:absolute;bottom:8px;right:8px;background:rgba(10,14,26,.7);color:var(--text3);font-size:9px;padding:4px 8px;border-radius:6px;pointer-events:none}
+.viz3d-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0 4px}
+.viz3d-controls label{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:5px}
+.viz3d-controls input[type=range]{width:74px;accent-color:var(--green)}
+.viz3d-controls input[type=checkbox]{accent-color:var(--green);width:18px;height:18px}
+.ai-messages{display:flex;flex-direction:column;gap:10px;padding-bottom:8px}
+.ai-msg{padding:11px 14px;border-radius:14px;font-size:13px;line-height:1.65;max-width:88%}
+.ai-msg.user{background:var(--green-bg);border:1px solid rgba(29,158,117,0.35);color:#a0e8d3;align-self:flex-end}
+.ai-msg.assistant{background:var(--bg2);border:1px solid var(--border);color:var(--text1);align-self:flex-start}
+.ai-input-wrap{position:sticky;bottom:0;padding:10px 0 0;background:var(--bg0)}
+.ai-input-row{display:flex;gap:8px}
+.ai-input-row input{flex:1;font-size:14px;padding:11px 14px;border:1px solid var(--border2);border-radius:22px;background:var(--bg2);color:var(--text1);outline:none;min-height:44px}
+.ai-input-row input:focus{border-color:var(--green)}
+.ai-send{min-width:44px;min-height:44px;border-radius:22px;border:none;background:var(--green);color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ai-sug-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.ai-sug-row::-webkit-scrollbar{display:none}
+.ai-sug{font-size:11px;padding:7px 12px;border:1px solid var(--border2);border-radius:20px;background:var(--bg3);color:var(--text2);white-space:nowrap;cursor:pointer;min-height:36px;display:flex;align-items:center}
+.exp-preview{background:#fff;color:#111;border-radius:var(--radius-lg);padding:20px;font-family:Georgia,serif;font-size:11px}
+.exp-preview h1{font-size:16px;font-weight:bold;margin-bottom:4px}
+.exp-preview h2{font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #ddd;padding-bottom:3px;margin:12px 0 6px;color:#555}
+.exp-table{width:100%;border-collapse:collapse;font-size:10px}
+.exp-table td{padding:2px 0}
+.exp-table td:last-child{text-align:right;font-weight:bold}
+.preset-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.preset-chips::-webkit-scrollbar{display:none}
+.chip{font-size:11px;padding:7px 14px;border-radius:20px;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);white-space:nowrap;cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:500}
+.empty{text-align:center;padding:40px 20px;color:var(--text3)}
+.empty .ei{font-size:40px;margin-bottom:10px}
+.empty p{font-size:13px;color:var(--text2);margin-top:6px}
+.chart-wrap{position:relative;height:200px;margin-top:12px}
+.stress-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;width:120px}
+.stress-seg{flex:1}
+.ideal-diff-table{width:100%;border-collapse:collapse;font-size:12px}
+.ideal-diff-table td{padding:5px 0}
+.ideal-diff-table td:last-child{text-align:right;font-weight:700}
+.cam-cell{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid var(--border);border-radius:5px;font-size:13px;font-weight:700;flex-shrink:0}
+#sheet-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:30;display:none;opacity:0;transition:opacity .2s}
+#sheet-overlay.open{display:block;opacity:1}
+#sheet{position:fixed;bottom:0;left:0;right:0;z-index:31;background:var(--bg1);border-radius:20px 20px 0 0;border-top:1px solid var(--border);max-height:82vh;overflow-y:auto;-webkit-overflow-scrolling:touch;transform:translateY(100%);transition:transform .28s cubic-bezier(.32,.72,0,1);padding-bottom:env(safe-area-inset-bottom)}
+#sheet.open{transform:translateY(0)}
+#sheet::-webkit-scrollbar{display:none}
+.sheet-handle{width:36px;height:4px;border-radius:2px;background:var(--border2);margin:10px auto 0}
+.sheet-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
+.sheet-title{font-size:15px;font-weight:700}
+.sheet-close{width:32px;height:32px;border-radius:16px;background:var(--bg3);border:none;color:var(--text2);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.sheet-content{padding:0 16px 20px}
+.yarn-card{border-radius:var(--radius);overflow:hidden;margin-bottom:10px;border:1px solid}
+.yarn-header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;cursor:pointer;min-height:46px}
+.yarn-header span{font-size:13px;font-weight:600}
+.yarn-body{padding:12px 14px}
+.yarn-mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.yarn-mini-grid input,.yarn-mini-grid select{font-size:13px;padding:9px 6px;border:1px solid var(--border2);border-radius:8px;background:var(--bg3);color:var(--text1);width:100%}
+#fab{position:fixed;right:16px;bottom:calc(var(--nav-h) + 12px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:28px;background:var(--green);border:none;color:#fff;font-size:22px;box-shadow:0 4px 20px rgba(29,158,117,.45);cursor:pointer;z-index:15;display:flex;align-items:center;justify-content:center}
+#fab:active{transform:scale(.92)}
+#api-key-sheet input{width:100%;font-size:13px;padding:11px 14px;border:1px solid var(--border2);border-radius:var(--radius);background:var(--bg3);color:var(--text1);font-family:var(--font-mono);margin-top:6px}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <div class="logo">Circular <span>R&D</span></div>
+    <div id="header-actions">
+      <button class="hbtn" onclick="openSheet('config')">⚙ Setup</button>
+      <button class="hbtn accent" onclick="saveToLibrary()">＋ Save</button>
+    </div>
+  </div>
+  <div id="content"><div id="panel" class="panel"></div></div>
+  <button id="fab" onclick="simulate()" title="Simulate">▶</button>
+  <div id="nav">
+    <div id="nav-scroll">
+      <button class="nav-item on" onclick="showTab('fabric',this)"><span class="ni">🧵</span><span class="nl">Fabric</span></button>
+      <button class="nav-item" onclick="showTab('camchart',this)"><span class="ni">▦</span><span class="nl">Cam</span></button>
+      <button class="nav-item" onclick="showTab('tube',this)"><span class="ni">🛢</span><span class="nl">Tube</span></button>
+      <button class="nav-item" onclick="showTab('stress',this)"><span class="ni">🌡</span><span class="nl">Stress</span></button>
+      <button class="nav-item" onclick="showTab('risks',this)"><span class="ni">⚠️</span><span class="nl">Risks</span></button>
+      <button class="nav-item" onclick="showTab('library',this)"><span class="ni">📚</span><span class="nl">Library</span></button>
+      <button class="nav-item" onclick="showTab('compare',this)"><span class="ni">⚖️</span><span class="nl">Compare</span></button>
+      <button class="nav-item" onclick="showTab('viz3d',this)"><span class="ni">🎮</span><span class="nl">3D</span></button>
+      <button class="nav-item" onclick="showTab('idealsetup',this)"><span class="ni">✨</span><span class="nl">Ideal</span></button>
+      <button class="nav-item" onclick="showTab('appearance',this)"><span class="ni">👁</span><span class="nl">Look</span></button>
+      <button class="nav-item" onclick="showTab('ai',this)"><span class="ni">🤖</span><span class="nl">AI</span></button>
+      <button class="nav-item" onclick="showTab('export',this)"><span class="ni">📄</span><span class="nl">Export</span></button>
+    </div>
+  </div>
+</div>
+<div id="sheet-overlay" onclick="closeSheet()"></div>
+<div id="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header"><div class="sheet-title" id="sheet-title">Machine setup</div><button class="sheet-close" onclick="closeSheet()">✕</button></div>
+  <div class="sheet-content" id="sheet-body"></div>
+</div>
+<script>
+// ══════════════════════════════════════════════════════════════
+//  CIRCULAR MOBILE — DATA (shared with desktop)
+// ══════════════════════════════════════════════════════════════
+const ACTIONS={K:{n:'Knit',sym:'●',c:'#1D9E75'},T:{n:'Tuck',sym:'▲',c:'#EF9F27'},M:{n:'Miss',sym:'─',c:'#5c6680'}};
+const FC=['#1D9E75','#7F77DD','#D85A30','#D4537E','#C9A03B','#378ADD'];
+const FB=['rgba(29,158,117,0.18)','rgba(127,119,221,0.18)','rgba(216,90,48,0.18)','rgba(212,83,126,0.18)','rgba(201,160,59,0.18)','rgba(55,138,221,0.18)'];
+const STRUCTURES={
+  single_jersey:{n:'Single jersey',beds:'cylinder',rib:false,repeat:1,desc:'Plain knit, one needle bed. Curls at edges.'},
+  rib_1x1:{n:'1×1 Rib',beds:'both',rib:true,repeat:2,desc:'Alternating cylinder/dial needles. Lateral stretch.'},
+  rib_2x2:{n:'2×2 Rib',beds:'both',rib:true,repeat:4,desc:'Two-and-two grouping. Strong recovery.'},
+  interlock:{n:'Interlock',beds:'both',rib:true,repeat:2,desc:'Two interlocked 1×1 ribs. Smooth both sides.'},
+  pique:{n:'Piqué / lacoste',beds:'cylinder',rib:false,repeat:2,desc:'Tuck-based texture. Stable, breathable.'},
+  terry:{n:'Terry / loop',beds:'cylinder',rib:false,repeat:1,desc:'Sinker loops form pile on one face.'},
+  fleece:{n:'3-thread fleece',beds:'cylinder',rib:false,repeat:1,desc:'Ground + tie + laid-in fleece yarn.'},
+  jacquard:{n:'Jacquard',beds:'both',rib:false,repeat:4,desc:'Multi-color float/bird-eye patterning.'},
+};
+const FIBER_DENSITY={cotton:1.52,polyester:1.38,nylon:1.14,wool:1.31,acrylic:1.18,viscose:1.52,elastane:1.21,modal:1.5};
+const FIBER_LABEL={cotton:'Cotton',polyester:'Polyester',nylon:'Nylon',wool:'Wool',acrylic:'Acrylic',viscose:'Viscose',elastane:'Elastane',modal:'Modal'};
+const FIBER_DEFAULTS={
+  cotton:{ne:30,twist:18,twistDir:'Z',hairiness:5,tenacity:2.5,elongation:7},
+  polyester:{ne:30,twist:0,twistDir:'Z',hairiness:1,tenacity:4.0,elongation:25},
+  nylon:{ne:40,twist:0,twistDir:'Z',hairiness:1,tenacity:4.5,elongation:28},
+  wool:{ne:24,twist:14,twistDir:'Z',hairiness:8,tenacity:1.4,elongation:35},
+  acrylic:{ne:28,twist:16,twistDir:'Z',hairiness:6,tenacity:2.4,elongation:35},
+  viscose:{ne:30,twist:15,twistDir:'Z',hairiness:4,tenacity:2.2,elongation:20},
+  elastane:{ne:140,twist:0,twistDir:'Z',hairiness:0,tenacity:0.9,elongation:480},
+  modal:{ne:30,twist:14,twistDir:'Z',hairiness:3,tenacity:3.4,elongation:14},
+};
+const PHASES=[
+  {n:'1. Needle rest',d:'Holding old loop on closed latch.'},
+  {n:'2. Clearing rise',d:'Cam raises needle; old loop opens latch.'},
+  {n:'3. Yarn feeding',d:'New yarn laid into open hook at feeder.'},
+  {n:'4. Latch closing',d:'Needle descends; latch closes over yarn.'},
+  {n:'5. Knock-over',d:'Old loop slides off; new loop drawn through.'},
+  {n:'6. Loop forming',d:'Stitch cam sets length; cylinder rotates on.'},
+];
+const PRESETS={
+  tshirt_sj:{diameter:30,gauge:24,feeders:48,rpm:25,structure:'single_jersey',stitchCam:9,takedown:5,yarns:[{fiber:'cotton',ne:30,role:'ground'}]},
+  rib_cuff:{diameter:16,gauge:18,feeders:36,rpm:22,structure:'rib_1x1',stitchCam:8,takedown:6,yarns:[{fiber:'cotton',ne:24,role:'ground'},{fiber:'elastane',ne:140,role:'spandex'}]},
+  interlock_polo:{diameter:34,gauge:28,feeders:60,rpm:20,structure:'interlock',stitchCam:7,takedown:5,yarns:[{fiber:'cotton',ne:40,role:'ground'}]},
+  fleece_hoodie:{diameter:34,gauge:20,feeders:54,rpm:18,structure:'fleece',stitchCam:11,takedown:7,yarns:[{fiber:'cotton',ne:30,role:'ground'},{fiber:'polyester',ne:20,role:'tie'},{fiber:'cotton',ne:8,role:'fleece'}]},
+  pique_polo:{diameter:30,gauge:24,feeders:48,rpm:23,structure:'pique',stitchCam:9,takedown:5,yarns:[{fiber:'cotton',ne:30,role:'ground'}]},
+};
+
+let machine={diameter:30,gauge:24,feeders:48,rpm:25,structure:'single_jersey',stitchCam:9,takedown:5};
+let yarns=[],simData={},library=[],compareA=null,compareB=null,activeTab='fabric',chartInst=null;
+let aiMessages=[{role:'assistant',content:'Hello! I am your circular weft knitting specialist.\n\nI can diagnose spirality, barré, and press-off issues, optimize stitch cam and yarn input, and recommend structure for your application.\n\nTap "Send setup" to share your config.'}];
+let aiLoading=false,idealRecs=null,idealLoading=false,three=null,apiKey='';
+
+function clrRisk(v){return v>60?'#E24B4A':v>35?'#EF9F27':'#639922';}
+function badgeRisk(v){const c=v>60?'danger':v>35?'warn':'ok';const l=v>60?'HIGH':v>35?'MED':'LOW';return`<span class="badge badge-${c}">${l}</span>`;}
+function hexToRgb(h){return`${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)}`;}
+function neToDiam(ne){return Math.round((25.4/(28*Math.sqrt(ne)))*100)/100;}
+function neToTex(ne){return Math.round(590.5/ne);}
+function fiberColor(f){const M={cotton:'#e8e2d0',polyester:'#d0d4e0',nylon:'#dcd6c8',wool:'#d8c8b0',acrylic:'#e0d8e4',viscose:'#ddd8d0',elastane:'#e8e0c8',modal:'#e4ddd2'};return M[f]||'#d8d8d8';}
+function shade(hex,f){const r=Math.round(parseInt(hex.slice(1,3),16)*f),g=Math.round(parseInt(hex.slice(3,5),16)*f),b=Math.round(parseInt(hex.slice(5,7),16)*f);return`rgb(${r},${g},${b})`;}
+function getDefYarn(){const fd=FIBER_DEFAULTS.cotton;return{fiber:'cotton',ne:30,twist:fd.twist,twistDir:fd.twistDir,hairiness:fd.hairiness,tenacity:fd.tenacity,elongation:fd.elongation,role:'ground'};}
+function initYarns(n){while(yarns.length<n){yarns.push({...getDefYarn()});}yarns.length=n;}
+
+function getCfg(){
+  const st=STRUCTURES[machine.structure];
+  const yarnSpecs=yarns.map((y,i)=>({idx:i+1,fiber:y.fiber,ne:y.ne,twist:y.twist||0,twistDir:y.twistDir||'Z',hairiness:y.hairiness||3,tenacity:y.tenacity||3,elongation:y.elongation||15,role:y.role||'ground',diam:neToDiam(y.ne),tex:neToTex(y.ne)}));
+  return{...machine,structure:machine.structure,structInfo:st,yarnSpecs};
+}
+
+function computeRisks(cfg){
+  const st=cfg.structInfo;
+  const ground=cfg.yarnSpecs[0]||{fiber:'cotton',ne:30,twist:18,hairiness:5,tenacity:2.5,twistDir:'Z'};
+  const hasElastane=cfg.yarnSpecs.some(y=>y.fiber==='elastane');
+  const machDiamN=cfg.diameter*cfg.gauge*Math.PI;
+  const stitchLen=cfg.stitchCam;
+  let spirality=0;
+  if(!st.rib&&st.beds==='cylinder'){spirality+=ground.twist*1.8;if(ground.twistDir==='Z')spirality+=8;if(cfg.structure==='single_jersey')spirality+=15;if(ground.fiber==='cotton'&&ground.twist>16)spirality+=10;}else{spirality+=ground.twist*0.4;}
+  if(hasElastane)spirality-=15;spirality=Math.max(0,spirality);
+  let barre=0;if(cfg.feeders>40)barre+=10;if(cfg.yarnSpecs.length>1)barre+=8;if(ground.fiber==='cotton')barre+=12;if(ground.hairiness>6)barre+=10;if(cfg.rpm>28)barre+=8;
+  let pressoff=0;if(cfg.rpm>30)pressoff+=20;if(ground.tenacity<2.0)pressoff+=20;if(stitchLen<6)pressoff+=20;if(cfg.gauge>32&&ground.ne<24)pressoff+=15;if(cfg.takedown>8)pressoff+=10;
+  let tuck=0;if(cfg.structure==='pique')tuck+=15;if(cfg.structure==='jacquard')tuck+=20;if(stitchLen>11&&(cfg.structure==='pique'||cfg.structure==='jacquard'))tuck+=15;
+  let cockle=0;if(stitchLen>11)cockle+=15;if(Math.abs(cfg.takedown-5)>3)cockle+=15;if(st.rib&&stitchLen>10)cockle+=10;if(ground.twist>20)cockle+=10;
+  let needleline=0;if(cfg.rpm>28)needleline+=15;if(cfg.gauge>30)needleline+=15;if(stitchLen<6)needleline+=10;
+  let dimensional=0;if(!st.rib&&!hasElastane)dimensional+=20;if(stitchLen>11)dimensional+=20;if(ground.fiber==='cotton'&&stitchLen>10)dimensional+=15;if(ground.twist<12&&ground.fiber==='cotton')dimensional+=10;
+  const cpi=Math.round(28-stitchLen*0.7+(st.rib?4:0));
+  const wpi=Math.round(cfg.gauge*(st.rib?1.3:1.0)*(hasElastane?1.15:1));
+  const gsm=Math.round((cpi*wpi*neToTex(ground.ne)*0.0011)*(st.rib?1.6:1)*(cfg.structure==='fleece'?2.2:1)*(cfg.structure==='terry'?1.8:1));
+  const stretchPct=hasElastane?90:st.rib?(cfg.structure==='rib_2x2'?60:50):cfg.structure==='interlock'?30:20;
+  const tubeWidth=Math.round(cfg.diameter*Math.PI*2.54/2*10)/10;
+  const prodKgH=Math.round((cfg.rpm*cfg.feeders*machDiamN*neToTex(ground.ne)/1e9*60)*10)/10;
+  return{risks:{spirality:Math.min(spirality,95),barre:Math.min(barre,90),pressoff:Math.min(pressoff,95),tuck_distortion:Math.min(tuck,85),cockling:Math.min(cockle,85),needle_line:Math.min(needleline,80),dimensional:Math.min(dimensional,90)},stats:{cpi,wpi,gsm,stretchPct,tubeWidth,prodKgH,totalNeedles:Math.round(machDiamN),stitchLen,groundDiam:ground.diam,groundTex:neToTex(ground.ne)}};
+}
+function simulate(){const cfg=getCfg();simData={cfg,...computeRisks(cfg)};renderPanel();}
+
+const NAV_TABS=['fabric','camchart','tube','stress','risks','library','compare','viz3d','idealsetup','appearance','ai','export'];
+function showTab(name,el){activeTab=name;document.querySelectorAll('.nav-item').forEach((b,i)=>b.classList.toggle('on',NAV_TABS[i]===name));if(name!=='viz3d'&&three){three.running=false;three=null;}renderPanel();}
+function renderPanel(){
+  if(activeTab==='fabric')renderFabric();else if(activeTab==='camchart')renderCamChart();else if(activeTab==='tube')renderTube();else if(activeTab==='stress')renderStress();else if(activeTab==='risks')renderRisks();else if(activeTab==='library')renderLibrary();else if(activeTab==='compare')renderCompare();else if(activeTab==='viz3d')renderViz3D();else if(activeTab==='idealsetup')renderIdealSetup();else if(activeTab==='appearance')renderAppearance();else if(activeTab==='ai')renderAI();else if(activeTab==='export')renderExport();
+}
+const RLBLS={spirality:'Spirality (loop skew)',barre:'Barré streaking',pressoff:'Press-off / holes',tuck_distortion:'Tuck distortion',cockling:'Cockling',needle_line:'Needle line',dimensional:'Dimensional instability'};
+
+function camPattern(structure,needles,feeders){
+  const g=[];
+  for(let f=0;f<feeders;f++){const row=[];for(let n=0;n<needles;n++){let act='K';switch(structure){case 'single_jersey':act='K';break;case 'rib_1x1':act=(n%2===f%2)?'K':'M';break;case 'rib_2x2':act=(Math.floor(n/2)%2===f%2)?'K':'M';break;case 'interlock':act=(n%2===f%2)?'K':'M';break;case 'pique':act=((n+f)%2===0)?'K':'T';break;case 'terry':act='K';break;case 'fleece':act=(f===0)?'K':(f===1?'T':'M');break;case 'jacquard':act=((n+f)%4===0)?'M':((n+f)%2===0?'K':'T');break;default:act='K';}row.push(act);}g.push(row);}
+  return g;
+}
+function statGrid(s){return`<div class="stat-grid">
+  <div class="stat-card"><div class="n">${s.gsm}<span style="font-size:12px"> g/m²</span></div><div class="l">Weight</div></div>
+  <div class="stat-card"><div class="n">${s.cpi}×${s.wpi}</div><div class="l">CPI × WPI</div></div>
+  <div class="stat-card"><div class="n">${s.stretchPct}%</div><div class="l">Stretch</div></div>
+  <div class="stat-card"><div class="n">${s.tubeWidth}<span style="font-size:12px">cm</span></div><div class="l">Tube width</div></div></div>`;}
+
+// ── SHEET ──
+function openSheet(type){const o=document.getElementById('sheet-overlay'),s=document.getElementById('sheet');if(type==='config')buildConfigSheet();o.classList.add('open');s.classList.add('open');}
+function closeSheet(){document.getElementById('sheet-overlay').classList.remove('open');document.getElementById('sheet').classList.remove('open');}
+function fRow(label,id,min,max,step,val,unit=''){return`<div class="field"><label>${label} <span class="val" id="sv-${id}">${val}${unit}</span></label><input type="range" min="${min}" max="${max}" step="${step}" value="${val}" oninput="machine.${id}=parseFloat(this.value);document.getElementById('sv-${id}').textContent=this.value+'${unit}';simulate()"></div>`;}
+function buildConfigSheet(){
+  document.getElementById('sheet-title').textContent='Machine setup';
+  initYarns(Math.max(1,yarns.length));
+  const st=STRUCTURES[machine.structure];
+  const body=document.getElementById('sheet-body');
+  body.innerHTML=`
+  <div class="section"><div class="section-title">Quick presets</div><div class="preset-chips">
+    <div class="chip" onclick="applyPresetM('tshirt_sj')">T-shirt SJ</div><div class="chip" onclick="applyPresetM('rib_cuff')">Rib cuff</div><div class="chip" onclick="applyPresetM('interlock_polo')">Interlock</div><div class="chip" onclick="applyPresetM('fleece_hoodie')">Fleece</div><div class="chip" onclick="applyPresetM('pique_polo')">Piqué</div>
+  </div></div>
+  <div class="section"><div class="section-title">Machine</div>
+    ${fRow('Cylinder diameter','diameter',4,42,1,machine.diameter,'"')}
+    ${fRow('Gauge (npi)','gauge',5,40,1,machine.gauge,' npi')}
+    ${fRow('Feeders','feeders',4,120,2,machine.feeders,'')}
+    ${fRow('Speed (rpm)','rpm',5,45,1,machine.rpm,' rpm')}
+  </div>
+  <div class="section"><div class="section-title">Structure</div>
+    <div class="field"><label>Knit structure</label><select onchange="machine.structure=this.value;onStructureChangeM();simulate()">
+      ${Object.keys(STRUCTURES).map(k=>`<option value="${k}"${machine.structure===k?' selected':''}>${STRUCTURES[k].n}</option>`).join('')}
+    </select></div>
+    <div style="font-size:11px;color:var(--text3);padding:8px 10px;background:var(--bg3);border-radius:8px;line-height:1.5;margin-bottom:10px">${st.desc}</div>
+    ${fRow('Stitch cam (loop length)','stitchCam',4,14,0.5,machine.stitchCam,'')}
+    ${fRow('Takedown tension','takedown',1,12,0.5,machine.takedown,'')}
+  </div>
+  <div class="section"><div class="section-title">Yarn feeds</div>
+    ${yarns.map((y,i)=>`
+    <div class="yarn-card" style="border-color:${FC[i%FC.length]}55">
+      <div class="yarn-header" style="background:${FB[i%FB.length]}" onclick="toggleYarnM(${i})">
+        <span style="color:${FC[i%FC.length]}">Feed ${i+1} — ${y.fiber} Ne${y.ne}${y.role&&y.role!=='ground'?' ('+y.role+')':''}</span>
+        <span style="display:flex;gap:8px;align-items:center">${yarns.length>1?`<span onclick="event.stopPropagation();removeYarnM(${i})" style="color:var(--red);font-size:16px">&times;</span>`:''}<span id="ymc-${i}" style="color:${FC[i%FC.length]}">▼</span></span>
+      </div>
+      <div class="yarn-body" id="ymb-${i}">
+        <div class="den-label">Fiber type</div>
+        <select onchange="const fd=FIBER_DEFAULTS[this.value];yarns[${i}]={...yarns[${i}],...fd,fiber:this.value};buildConfigSheet();simulate()" style="width:100%;font-size:13px;padding:9px;border:1px solid var(--border2);border-radius:8px;background:var(--bg3);color:var(--text1);margin-bottom:10px">
+          ${Object.keys(FIBER_DEFAULTS).map(f=>`<option value="${f}"${f===y.fiber?' selected':''}>${FIBER_LABEL[f]}</option>`).join('')}
+        </select>
+        <div class="yarn-mini-grid">
+          <div><div class="den-label">Count (Ne)</div><input type="number" min="2" max="160" value="${y.ne}" oninput="yarns[${i}].ne=parseFloat(this.value)||30;simulate()"></div>
+          <div><div class="den-label">≈ Tex</div><div style="font-size:13px;padding:9px 6px;background:var(--bg3);border-radius:8px;color:var(--text2)">${neToTex(y.ne)}</div></div>
+        </div>
+        <div class="yarn-mini-grid">
+          <div><div class="den-label">Twist (TPI)</div><input type="number" min="0" max="40" value="${y.twist}" oninput="yarns[${i}].twist=parseFloat(this.value)||0;simulate()"></div>
+          <div><div class="den-label">Twist dir</div><select onchange="yarns[${i}].twistDir=this.value;simulate()"><option value="Z"${y.twistDir==='Z'?' selected':''}>Z</option><option value="S"${y.twistDir==='S'?' selected':''}>S</option></select></div>
+        </div>
+        <div class="yarn-mini-grid">
+          <div><div class="den-label">Role</div><select onchange="yarns[${i}].role=this.value;buildConfigSheet();simulate()">${['ground','tie','fleece','spandex','plating','jacquard'].map(r=>`<option value="${r}"${r===y.role?' selected':''}>${r}</option>`).join('')}</select></div>
+          <div style="background:var(--bg3);border-radius:8px;padding:8px"><div class="den-label">Yarn Ø</div><div style="font-size:13px;font-weight:600">${neToDiam(y.ne)} mm</div></div>
+        </div>
+      </div>
+    </div>`).join('')}
+    ${yarns.length<6?`<button class="btn full" style="margin-top:4px" onclick="addYarnM()">+ Add yarn feed</button>`:''}
+  </div>
+  <div class="section"><div class="section-title">AI API key</div><div id="api-key-sheet">
+    <div style="font-size:11px;color:var(--text3)">For AI analysis &amp; ideal setup. Get one at console.anthropic.com</div>
+    <input type="password" placeholder="sk-ant-..." value="${apiKey}" oninput="apiKey=this.value">
+  </div></div>
+  <div style="height:20px"></div>`;
+}
+function toggleYarnM(i){const b=document.getElementById(`ymb-${i}`),c=document.getElementById(`ymc-${i}`);if(!b)return;const col=b.style.display==='none';b.style.display=col?'block':'none';c.textContent=col?'▼':'▶';}
+function addYarnM(){if(yarns.length>=6)return;yarns.push({...getDefYarn()});buildConfigSheet();simulate();}
+function removeYarnM(i){if(yarns.length<=1)return;yarns.splice(i,1);buildConfigSheet();simulate();}
+function onStructureChangeM(){
+  if(machine.structure==='fleece'&&yarns.length<3){yarns=[{fiber:'cotton',ne:30,twist:18,twistDir:'Z',hairiness:5,tenacity:2.5,elongation:7,role:'ground'},{fiber:'polyester',ne:20,twist:0,twistDir:'Z',hairiness:1,tenacity:4.0,elongation:25,role:'tie'},{fiber:'cotton',ne:8,twist:14,twistDir:'Z',hairiness:7,tenacity:2.5,elongation:7,role:'fleece'}];}
+  buildConfigSheet();
+}
+function applyPresetM(p){
+  const pr=PRESETS[p];if(!pr)return;
+  machine={diameter:pr.diameter,gauge:pr.gauge,feeders:pr.feeders,rpm:pr.rpm,structure:pr.structure,stitchCam:pr.stitchCam,takedown:pr.takedown};
+  yarns=pr.yarns.map(y=>{const fd=FIBER_DEFAULTS[y.fiber]||FIBER_DEFAULTS.cotton;return{...fd,fiber:y.fiber,ne:y.ne,role:y.role};});
+  closeSheet();simulate();
+}
+// ══════════════════════════════════════════════════════════════
+//  MOBILE RENDER — FABRIC, CAM, TUBE, STRESS, RISKS, LIB, COMPARE
+// ══════════════════════════════════════════════════════════════
+function renderFabric(){
+  const p=document.getElementById('panel');const s=simData.stats;
+  p.innerHTML=(s?statGrid(s):'')+`<canvas id="fc" class="main-canvas" style="height:240px"></canvas><div class="legend" id="fab-leg" style="margin-top:10px"></div>`;
+  setTimeout(drawFabric,20);
+}
+function drawFabric(){
+  const canvas=document.getElementById('fc');if(!canvas)return;const cfg=simData.cfg;if(!cfg)return;
+  const W=canvas.offsetWidth,H=240;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,W,H);
+  const st=cfg.structInfo,ground=cfg.yarnSpecs[0],yc=fiberColor(ground.fiber);
+  const cols=16,rows=11,cW=W/cols,cH=(H-16)/rows;
+  const skew=(simData.risks.spirality/95)*0.32*(ground.twistDir==='Z'?1:-1);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const x=c*cW+cW/2+(r-rows/2)*skew*cW*0.4,y=8+r*cH+cH/2;
+    let act='K';if(cfg.structure==='pique'&&((r+c)%2===0))act='T';else if(cfg.structure==='jacquard'&&(c%4===0))act='M';else if(st.rib&&c%2===1)act='B';
+    const col=act==='T'?'#EF9F27':act==='B'?shade(yc,0.6):yc;
+    ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.3,ground.diam*3.5);ctx.lineCap='round';ctx.globalAlpha=act==='M'?0.25:0.85;
+    const lw=cW*0.42,lh=cH*0.6;ctx.beginPath();ctx.moveTo(x-lw,y+lh*0.5);ctx.bezierCurveTo(x-lw*0.7,y-lh*0.5,x-lw*0.15,y-lh*0.6,x,y-lh*0.15);ctx.bezierCurveTo(x+lw*0.15,y-lh*0.6,x+lw*0.7,y-lh*0.5,x+lw,y+lh*0.5);ctx.stroke();ctx.globalAlpha=1;
+  }
+  ctx.fillStyle='rgba(255,255,255,0.25)';ctx.font='9px system-ui';ctx.fillText(`${st.n} · Ne${ground.ne}${skew!==0?' · skew '+(skew>0?'→':'←'):''}`,6,H-5);
+  const leg=document.getElementById('fab-leg');
+  if(leg)leg.innerHTML=`<div class="legend-item"><div class="legend-line" style="background:${yc}"></div>Knit</div>${cfg.structure==='pique'||cfg.structure==='jacquard'?`<div class="legend-item"><div class="legend-line" style="background:#EF9F27"></div>Tuck</div>`:''}${st.rib?`<div class="legend-item"><div class="legend-line" style="background:${shade(yc,0.6)}"></div>Dial loop</div>`:''}`;
+}
+
+function renderCamChart(){
+  const cfg=simData.cfg;if(!cfg){document.getElementById('panel').innerHTML='<div class="empty"><div class="ei">▦</div><p>Run simulation first.</p></div>';return;}
+  const st=cfg.structInfo,repeat=st.repeat||1;
+  const needleCount=Math.min(10,Math.max(6,repeat*3)),feederCount=Math.min(6,Math.max(2,repeat*2));
+  const pattern=camPattern(cfg.structure,needleCount,feederCount);
+  let grid='<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="border-collapse:separate;border-spacing:3px;margin:0 auto">';
+  grid+='<tr><td style="font-size:9px;color:var(--text3);padding-right:6px">F\\N</td>';
+  for(let n=0;n<needleCount;n++)grid+=`<td style="font-size:8px;color:var(--text3);text-align:center">N${n+1}</td>`;
+  grid+='</tr>';
+  for(let f=0;f<feederCount;f++){grid+=`<tr><td style="font-size:9px;color:${FC[f%FC.length]};padding-right:6px;white-space:nowrap">F${f+1}</td>`;for(let n=0;n<needleCount;n++){const a=ACTIONS[pattern[f][n]];grid+=`<td><div class="cam-cell" style="background:${a.c}22;color:${a.c};border-color:${a.c}55">${a.sym}</div></td>`;}grid+='</tr>';}
+  grid+='</table></div>';
+  document.getElementById('panel').innerHTML=`<div class="section-title">Cam arrangement — ${st.n}</div><div class="section-sub">Each needle does Knit ●, Tuck ▲, or Miss ─ at each feeder. This grid is the structure's DNA.</div>${grid}
+  <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:14px">
+    <div class="legend-item"><div class="cam-cell" style="background:#1D9E7522;color:#1D9E75;border-color:#1D9E7555;width:22px;height:22px">●</div>Knit</div>
+    <div class="legend-item"><div class="cam-cell" style="background:#EF9F2722;color:#EF9F27;border-color:#EF9F2755;width:22px;height:22px">▲</div>Tuck</div>
+    <div class="legend-item"><div class="cam-cell" style="background:#5c668022;color:#5c6680;border-color:#5c668055;width:22px;height:22px">─</div>Miss</div>
+  </div>
+  <div class="alert alert-info" style="margin-top:14px"><strong>${st.n}:</strong> ${st.desc} Repeat: ${repeat}×${feederCount}.</div>`;
+}
+
+function renderTube(){
+  const cfg=simData.cfg;if(!cfg){document.getElementById('panel').innerHTML='<div class="empty"><p>Run simulation first.</p></div>';return;}
+  const s=simData.stats;
+  document.getElementById('panel').innerHTML=`<div class="section-title">Tube geometry</div><div class="section-sub">Circular machines knit a continuous tube. Each revolution lays down (feeder count) courses.</div>
+  <canvas id="tube-canvas" class="main-canvas" style="height:240px"></canvas>
+  <div class="stat-grid" style="margin-top:14px">
+    <div class="stat-card"><div class="n">${cfg.diameter}"</div><div class="l">Diameter</div></div>
+    <div class="stat-card"><div class="n">${s.totalNeedles}</div><div class="l">Needles</div></div>
+    <div class="stat-card"><div class="n">${cfg.feeders}</div><div class="l">Feeders</div></div>
+    <div class="stat-card"><div class="n">${s.tubeWidth}cm</div><div class="l">Flat width</div></div>
+  </div>
+  <div class="alert alert-info" style="margin-top:14px">At ${cfg.rpm} rpm with ${cfg.feeders} feeders: <strong>${cfg.rpm*cfg.feeders} courses/min</strong>. Output ≈ <strong>${s.prodKgH} kg/h</strong>.</div>`;
+  setTimeout(()=>drawTube(cfg),20);
+}
+function drawTube(cfg){
+  const canvas=document.getElementById('tube-canvas');if(!canvas)return;
+  const W=canvas.offsetWidth,H=240;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,W,H);
+  const cx=W/2,cy=85,R=Math.min(70,W*0.22);
+  ctx.strokeStyle='#3a4560';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(cx,cy,R,R*0.4,0,0,Math.PI*2);ctx.stroke();
+  const showN=Math.min(cfg.feeders*2,56);
+  for(let i=0;i<showN;i++){const a=(i/showN)*Math.PI*2;ctx.fillStyle='#4a5568';ctx.beginPath();ctx.arc(cx+Math.cos(a)*R,cy+Math.sin(a)*R*0.4,1.6,0,Math.PI*2);ctx.fill();}
+  for(let f=0;f<Math.min(cfg.feeders,40);f++){const a=(f/Math.min(cfg.feeders,40))*Math.PI*2;const x=cx+Math.cos(a)*(R+11),y=cy+Math.sin(a)*(R*0.4+6),col=FC[f%FC.length];ctx.fillStyle=col;ctx.globalAlpha=0.8;ctx.beginPath();ctx.arc(x,y,2.2,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
+  ctx.strokeStyle='#1D9E75';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,R+20,Math.PI*1.6,Math.PI*1.95);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(`${cfg.rpm} rpm`,cx,cy-R*0.4-10);
+  const tubeTop=cy+R*0.4+16,tubeW=R*1.4;
+  ctx.fillStyle='rgba(29,158,117,0.08)';ctx.fillRect(cx-tubeW/2,tubeTop,tubeW,H-tubeTop-16);
+  ctx.strokeStyle='rgba(29,158,117,0.3)';ctx.lineWidth=1;for(let i=0;i<10;i++){const yy=tubeTop+i*((H-tubeTop-16)/10);ctx.globalAlpha=0.4;ctx.beginPath();ctx.moveTo(cx-tubeW/2,yy);ctx.lineTo(cx+tubeW/2,yy);ctx.stroke();}ctx.globalAlpha=1;
+  ctx.strokeStyle='rgba(29,158,117,0.5)';ctx.beginPath();ctx.moveTo(cx-tubeW/2,tubeTop);ctx.lineTo(cx-tubeW/2,H-16);ctx.moveTo(cx+tubeW/2,tubeTop);ctx.lineTo(cx+tubeW/2,H-16);ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,0.35)';ctx.fillText('Fabric tube descends',cx,H-4);ctx.textAlign='left';
+}
+
+function renderStress(){
+  const cfg=simData.cfg;if(!cfg){document.getElementById('panel').innerHTML='<div class="empty"><p>Run simulation first.</p></div>';return;}
+  document.getElementById('panel').innerHTML=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap"><select id="sm" style="font-size:12px;padding:8px 10px;border:1px solid var(--border2);border-radius:20px;background:var(--bg2);color:var(--text1)" onchange="drawStressMap()"><option value="loop">Loop tension</option><option value="takedown">Takedown</option><option value="combined">Combined</option></select><div style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text2)"><div class="stress-bar"><div class="stress-seg" style="background:#0d1f36"></div><div class="stress-seg" style="background:#1a3a6a"></div><div class="stress-seg" style="background:#EF9F27"></div><div class="stress-seg" style="background:#E24B4A"></div><div class="stress-seg" style="background:#7a1010"></div></div>Low→Crit</div></div><canvas id="stc" class="main-canvas" style="height:230px"></canvas><div id="stress-alerts" style="margin-top:12px"></div>`;
+  setTimeout(drawStressMap,20);
+}
+function drawStressMap(){
+  const canvas=document.getElementById('stc');if(!canvas)return;const cfg=simData.cfg;if(!cfg)return;
+  const W=canvas.offsetWidth,H=230;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,W,H);
+  const cols=20,rows=13,cW=W/cols,cH=H/rows,mode=document.getElementById('sm')?.value||'loop',stitchLen=cfg.stitchCam,HCOLS=['#0d1f36','#1a3a6a','#EF9F27','#E24B4A','#7a1010'];let maxS=0;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const rv=Math.sin(r*0.7+c*0.5)*0.12;let s=0;if(mode==='loop')s=(1-(stitchLen-4)/10)*0.6+rv+(cfg.rpm/45)*0.2;else if(mode==='takedown')s=(cfg.takedown/12)*0.7+rv+Math.abs(r-rows/2)/rows*0.3;else s=(1-(stitchLen-4)/10)*0.35+(cfg.takedown/12)*0.3+(cfg.rpm/45)*0.2+rv;if(simData.risks.needle_line>50&&c===Math.floor(cols*0.6))s+=0.3;s=Math.min(1,Math.max(0,s));if(s>maxS)maxS=s;ctx.fillStyle=HCOLS[Math.floor(s*4.99)];ctx.globalAlpha=0.78+s*0.22;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(c*cW+1,r*cH+1,cW-2,cH-2,2);else ctx.rect(c*cW+1,r*cH+1,cW-2,cH-2);ctx.fill();if(s>0.72){ctx.strokeStyle='#E24B4A';ctx.lineWidth=1.5;ctx.globalAlpha=1;ctx.strokeRect(c*cW+1,r*cH+1,cW-2,cH-2);}ctx.globalAlpha=1;}
+  ctx.fillStyle='rgba(255,255,255,0.25)';ctx.font='9px system-ui';ctx.fillText(`Peak ${(maxS*100).toFixed(0)}% · cam ${stitchLen} · ${cfg.rpm}rpm`,6,H-5);
+  const alerts=[],d=document.getElementById('stress-alerts');
+  if(maxS>0.72)alerts.push({t:'danger',m:'Critical loop tension. Loosen stitch cam or reduce takedown to prevent press-offs.'});
+  if(stitchLen<6)alerts.push({t:'warn',m:`Tight stitch cam (${stitchLen}) — press-off and needle-line risk rises.`});
+  if(simData.risks.needle_line>50)alerts.push({t:'warn',m:'Vertical streak indicates needle-line risk — inspect for bent needles.'});
+  if(!alerts.length)alerts.push({t:'ok',m:'Loop tension well distributed.'});
+  if(d)d.innerHTML=alerts.map(a=>`<div class="alert alert-${a.t}">${a.m}</div>`).join('');
+}
+
+function renderRisks(){
+  const p=document.getElementById('panel');if(!simData.risks){p.innerHTML='<div class="empty"><p>Run simulation first.</p></div>';return;}
+  const{risks,stats}=simData;const high=Object.entries(risks).filter(([,v])=>v>60).map(([k])=>RLBLS[k]);
+  p.innerHTML=statGrid(stats)+`<div class="stat-grid">
+    <div class="stat-card"><div class="n">${stats.totalNeedles}</div><div class="l">Needles</div></div>
+    <div class="stat-card"><div class="n">${stats.prodKgH}</div><div class="l">kg/hour</div></div>
+    <div class="stat-card"><div class="n">${stats.stitchLen}</div><div class="l">Stitch cam</div></div>
+    <div class="stat-card"><div class="n">${stats.groundDiam}mm</div><div class="l">Yarn Ø</div></div></div>
+    ${high.length?`<div class="alert alert-danger"><strong>Critical:</strong> ${high.join(', ')}</div>`:''}
+    <div class="section-title" style="margin-bottom:12px">Weft-knit defect risks</div>
+    ${Object.entries(risks).map(([k,v])=>`<div class="risk-item"><div class="risk-header"><span>${RLBLS[k]}</span>${badgeRisk(v)}</div><div class="risk-track"><div class="risk-fill" style="width:${v}%;background:${clrRisk(v)}"></div></div></div>`).join('')}
+    <div class="chart-wrap"><canvas id="risk-chart"></canvas></div>`;
+  setTimeout(()=>{const el=document.getElementById('risk-chart');if(!el||!window.Chart)return;if(chartInst){chartInst.destroy();chartInst=null;}chartInst=new Chart(el,{type:'bar',data:{labels:Object.keys(risks).map(k=>RLBLS[k].split(' ')[0].split('(')[0]),datasets:[{data:Object.values(risks),backgroundColor:Object.values(risks).map(v=>v>60?'rgba(226,75,74,.4)':v>35?'rgba(239,159,39,.4)':'rgba(99,153,34,.4)'),borderColor:Object.values(risks).map(v=>clrRisk(v)),borderWidth:1,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%',color:'#9aa3b8',font:{size:9}},grid:{color:'rgba(255,255,255,.05)'},border:{display:false}},x:{ticks:{color:'#9aa3b8',font:{size:8}},grid:{display:false},border:{display:false}}}}});},80);
+}
+
+function renderLibrary(){
+  const p=document.getElementById('panel');const selCount=[compareA,compareB].filter(x=>x!==null).length;
+  p.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><div style="font-size:13px;font-weight:600">${library.length} saved</div>${selCount>=2?`<button class="btn primary" style="font-size:11px;padding:7px 12px" onclick="showTab('compare')">⚖️ Compare</button>`:''}</div>
+  ${library.length===0?`<div class="empty"><div class="ei">📚</div><p>No saved configs.</p><p>Tap <strong style="color:var(--green)">+ Save</strong> after simulating.</p></div>`:`<div class="lib-grid" id="lib-grid"></div>`}`;
+  const grid=document.getElementById('lib-grid');if(!grid)return;
+  library.forEach((item,idx)=>{const maxR=Math.max(...Object.values(item.risks));const tr=maxR>60?'danger':maxR>35?'warn':'ok';const sel=compareA===idx||compareB===idx;const card=document.createElement('div');card.className='lib-card'+(sel?' selected':'');
+    card.innerHTML=`<canvas id="thumb-${idx}" width="160" height="80"></canvas><div class="lib-card-name">${item.name}</div><div class="lib-card-sub">${item.cfg.diameter}" · ${item.cfg.gauge}g</div><div class="lib-card-badges"><span class="badge badge-${tr}">${tr==='ok'?'Low':tr==='warn'?'Med':'High'}</span></div><div class="lib-card-btns"><button onclick="loadFromLibM(${idx})">Load</button><button onclick="toggleCompareM(${idx})">${sel?'✓':'Cmp'}</button><button onclick="deleteLibM(${idx})" style="color:var(--red)">✕</button></div>`;
+    grid.appendChild(card);setTimeout(()=>drawThumbM(idx),60);});
+}
+function drawThumbM(idx){const canvas=document.getElementById(`thumb-${idx}`);if(!canvas)return;const cfg=library[idx].cfg;canvas.width=(canvas.offsetWidth||160)*devicePixelRatio;canvas.height=80*devicePixelRatio;const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);const w=canvas.offsetWidth||160,h=80;ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,w,h);const yc=fiberColor(cfg.yarnSpecs[0].fiber);const cols=8,rows=4,cW=w/cols,cH=h/rows;ctx.strokeStyle=yc;ctx.lineWidth=1.4;ctx.globalAlpha=0.8;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=c*cW+cW/2,y=r*cH+cH/2,lw=cW*0.4,lh=cH*0.5;ctx.beginPath();ctx.moveTo(x-lw,y+lh*0.5);ctx.bezierCurveTo(x-lw*0.7,y-lh*0.5,x-lw*0.15,y-lh*0.6,x,y-lh*0.15);ctx.bezierCurveTo(x+lw*0.15,y-lh*0.6,x+lw*0.7,y-lh*0.5,x+lw,y+lh*0.5);ctx.stroke();}ctx.globalAlpha=1;}
+function saveToLibrary(){if(!simData.cfg){alert('Run a simulation first.');return;}const cfg=simData.cfg;library.push({name:`${cfg.structInfo.n} · ${cfg.diameter}"`,cfg:JSON.parse(JSON.stringify(cfg)),yarns:yarns.map(y=>({...y})),risks:{...simData.risks},stats:{...simData.stats},ts:Date.now()});renderLibrary();showTab('library');}
+function loadFromLibM(idx){const item=library[idx],cfg=item.cfg;machine={diameter:cfg.diameter,gauge:cfg.gauge,feeders:cfg.feeders,rpm:cfg.rpm,structure:cfg.structure,stitchCam:cfg.stitchCam,takedown:cfg.takedown};if(item.yarns)yarns=item.yarns.map(y=>({...y}));simulate();showTab('fabric');}
+function deleteLibM(idx){library.splice(idx,1);if(compareA===idx)compareA=null;if(compareB===idx)compareB=null;renderLibrary();}
+function toggleCompareM(idx){if(compareA===idx)compareA=null;else if(compareB===idx)compareB=null;else if(compareA===null)compareA=idx;else compareB=idx;renderLibrary();}
+
+function renderCompare(){
+  const p=document.getElementById('panel');
+  if(compareA===null||compareB===null||!library[compareA]||!library[compareB]){p.innerHTML=`<div class="empty"><div class="ei">⚖️</div><p>Select two configs in Library.</p><button class="btn primary full" style="margin-top:14px" onclick="showTab('library')">Go to library</button></div>`;return;}
+  const A=library[compareA],B=library[compareB];const dc=(a,b,hib=true)=>a===b?'':(hib?a<b:a>b)?'better':'worse';
+  p.innerHTML=`<div class="section-title" style="margin-bottom:12px">Comparison</div><div class="cmp-grid">${[A,B].map((X,xi)=>`<div class="cmp-card" style="border-color:${FC[xi]}55"><h4 style="color:${FC[xi]}">${X.name}</h4><div style="font-size:10px;color:var(--text2);margin-bottom:6px">${X.cfg.diameter}" · ${X.cfg.gauge}g</div><table class="cmp-table">${[['gsm','Weight'],['cpi','CPI'],['wpi','WPI'],['stretchPct','Stretch'],['prodKgH','kg/h']].map(([k,l])=>`<tr><td style="color:var(--text2)">${l}</td><td class="${dc(X.stats[k],(xi===0?B:A).stats[k],false)}">${X.stats[k]}</td></tr>`).join('')}${Object.entries(X.risks).map(([k,v])=>`<tr><td style="color:var(--text2)">${RLBLS[k].split(' ')[0].split('(')[0]}</td><td class="${dc(v,(xi===0?B:A).risks[k])}">${v}%</td></tr>`).join('')}</table></div>`).join('')}</div><div class="alert alert-info" style="margin-top:12px;font-size:11px"><span style="color:var(--lime)">Green</span> = better.</div>`;
+}
+// ── 3D ROTATING CYLINDER (mobile) ──
+function renderViz3D(){
+  if(three){three.running=false;three=null;}const cfg=simData.cfg;
+  document.getElementById('panel').innerHTML=`<div class="viz3d-wrap"><canvas id="c3d" style="display:block;width:100%;height:340px;touch-action:none"></canvas><div class="viz3d-hud" id="hud3d"></div><div class="viz3d-hint">Drag · Pinch zoom</div></div>
+  <div class="viz3d-controls"><label>Speed <input type="range" id="sp3d" min="0.1" max="3" step="0.1" value="1"> <span id="sp3d-l">1.0×</span></label><button class="btn" id="play3d" style="font-size:12px;padding:8px 14px">⏸ Pause</button><label><input type="checkbox" id="rot3d" checked> Rotate</label><label><input type="checkbox" id="yn3d" checked> Yarn</label></div>
+  <div class="legend" style="margin-top:6px"><div class="legend-item"><div class="legend-dot" style="background:#b0b8c8"></div>Needles</div>${cfg.yarnSpecs.map((y,i)=>`<div class="legend-item"><div class="legend-dot" style="background:${FC[i%FC.length]}"></div>Feed ${i+1}: ${y.fiber}</div>`).join('')}</div>`;
+  setTimeout(()=>init3DM(cfg),50);
+}
+function init3DM(cfg){
+  if(!window.THREE){document.getElementById('hud3d').textContent='Three.js not loaded.';return;}
+  const canvas=document.getElementById('c3d');if(!canvas)return;const W=canvas.offsetWidth,H=340;
+  canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(W,H);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0e1a);scene.fog=new THREE.Fog(0x0a0e1a,30,80);
+  const camera=new THREE.PerspectiveCamera(48,W/H,.1,200);const target=new THREE.Vector3(0,0,0);
+  let theta=0.6,phi=1.1,radius=24;
+  function uc(){camera.position.set(target.x+radius*Math.sin(phi)*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(target);}uc();
+  scene.add(new THREE.AmbientLight(0xffffff,.55));const dir=new THREE.DirectionalLight(0xffffff,.9);dir.position.set(10,16,12);scene.add(dir);const fill=new THREE.DirectionalLight(0x6688cc,.3);fill.position.set(-8,4,-6);scene.add(fill);
+  const grid=new THREE.GridHelper(40,40,0x1a2244,0x1a2244);grid.position.y=-10;scene.add(grid);
+  let isDrag=false,lastM={x:0,y:0},pinchD=null;
+  canvas.addEventListener('mousedown',e=>{isDrag=true;lastM={x:e.clientX,y:e.clientY};});window.addEventListener('mouseup',()=>isDrag=false);
+  window.addEventListener('mousemove',e=>{if(!isDrag)return;theta-=(e.clientX-lastM.x)*.008;phi=Math.max(.1,Math.min(2.0,phi-(e.clientY-lastM.y)*.008));lastM={x:e.clientX,y:e.clientY};uc();});
+  canvas.addEventListener('wheel',e=>{radius=Math.max(10,Math.min(50,radius+e.deltaY*.04));uc();e.preventDefault();},{passive:false});
+  canvas.addEventListener('touchstart',e=>{if(e.touches.length===1){isDrag=true;lastM={x:e.touches[0].clientX,y:e.touches[0].clientY};}else if(e.touches.length===2)pinchD=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);},{passive:true});
+  canvas.addEventListener('touchend',()=>{isDrag=false;pinchD=null;},{passive:true});
+  canvas.addEventListener('touchmove',e=>{if(e.touches.length===1&&isDrag){theta-=(e.touches[0].clientX-lastM.x)*.008;phi=Math.max(.1,Math.min(2.0,phi-(e.touches[0].clientY-lastM.y)*.008));lastM={x:e.touches[0].clientX,y:e.touches[0].clientY};uc();}else if(e.touches.length===2&&pinchD){const nd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);radius=Math.max(10,Math.min(50,radius-(nd-pinchD)*.04));pinchD=nd;uc();}},{passive:true});
+
+  const CYL_R=6,CYL_H=7,ground=cfg.yarnSpecs[0],yarnColor=new THREE.Color(fiberColor(ground.fiber));
+  const cylinder=new THREE.Group();scene.add(cylinder);
+  const cylBody=new THREE.Mesh(new THREE.CylinderGeometry(CYL_R*0.92,CYL_R*0.92,CYL_H,40,1,true),new THREE.MeshPhongMaterial({color:0x161c2c,transparent:true,opacity:0.35,side:THREE.DoubleSide}));cylinder.add(cylBody);
+  const NUM_SHOWN=Math.min(56,cfg.feeders*3),needles=[];
+  for(let i=0;i<NUM_SHOWN;i++){const a=(i/NUM_SHOWN)*Math.PI*2;const grp=new THREE.Group();const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,CYL_H*0.8,5),new THREE.MeshPhongMaterial({color:0xb0b8c8,shininess:140}));grp.add(shaft);const hook=new THREE.Mesh(new THREE.TorusGeometry(.08,.02,5,8,Math.PI),new THREE.MeshPhongMaterial({color:0xd4dce8,shininess:200}));hook.position.y=CYL_H*0.4;hook.rotation.x=Math.PI/2;grp.add(hook);grp.position.set(Math.cos(a)*CYL_R,0,Math.sin(a)*CYL_R);cylinder.add(grp);needles.push({grp,baseA:a});}
+  const feederGroup=new THREE.Group();scene.add(feederGroup);const feeders=[];
+  for(let f=0;f<Math.min(cfg.feeders,20);f++){const a=(f/Math.min(cfg.feeders,20))*Math.PI*2;const col=new THREE.Color(FC[f%FC.length]);const cone=new THREE.Mesh(new THREE.ConeGeometry(.17,.45,8),new THREE.MeshPhongMaterial({color:col,shininess:80}));cone.position.set(Math.cos(a)*(CYL_R+0.8),CYL_H*0.42,Math.sin(a)*(CYL_R+0.8));cone.rotation.z=Math.PI;feederGroup.add(cone);feeders.push({cone,a});}
+  const camRing=new THREE.Mesh(new THREE.TorusGeometry(CYL_R+0.3,0.08,6,40),new THREE.MeshPhongMaterial({color:0x2a3550}));camRing.position.y=CYL_H*0.42;camRing.rotation.x=Math.PI/2;scene.add(camRing);
+  let tubeMesh=null;
+  const tubeGeo=new THREE.CylinderGeometry(CYL_R*0.96,CYL_R*0.96,9,40,10,true);
+  tubeMesh=new THREE.Mesh(tubeGeo,new THREE.MeshPhongMaterial({color:yarnColor,shininess:20,side:THREE.DoubleSide,transparent:true,opacity:0.82}));tubeMesh.position.y=-CYL_H*0.5-4.5;scene.add(tubeMesh);
+  const wire=new THREE.Mesh(tubeGeo.clone(),new THREE.MeshBasicMaterial({color:yarnColor,wireframe:true,transparent:true,opacity:0.15}));wire.position.copy(tubeMesh.position);tubeMesh.add(wire);
+  let yarnLines=[];
+  function clearYarns(){yarnLines.forEach(m=>scene.remove(m));yarnLines=[];}
+  function addYarnLine(pts,color){const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),8,0.04,5,false),new THREE.MeshPhongMaterial({color:new THREE.Color(color),shininess:50}));scene.add(m);yarnLines.push(m);}
+  let t=0,playing=true,speed=1,cylRot=0;const state={running:true};three=state;
+  document.getElementById('play3d')?.addEventListener('click',()=>{playing=!playing;const b=document.getElementById('play3d');if(b)b.innerHTML=playing?'⏸ Pause':'▶ Play';});
+  document.getElementById('sp3d')?.addEventListener('input',e=>{speed=parseFloat(e.target.value);document.getElementById('sp3d-l').textContent=speed.toFixed(1)+'×';});
+  function loop(){
+    if(!state.running){renderer.render(scene,camera);return;}requestAnimationFrame(loop);if(!playing){renderer.render(scene,camera);return;}
+    t+=0.016*speed;
+    if(document.getElementById('rot3d')?.checked!==false){cylRot+=0.01*speed*(cfg.rpm/25);cylinder.rotation.y=cylRot;if(tubeMesh)tubeMesh.rotation.y=cylRot;}
+    needles.forEach(nd=>{const worldA=(nd.baseA+cylRot)%(Math.PI*2);const dist=Math.min(worldA,Math.PI*2-worldA);const lift=dist<0.5?Math.cos(dist*Math.PI)*0.8:0;nd.grp.position.y=Math.max(0,lift);});
+    if(document.getElementById('yn3d')?.checked!==false){clearYarns();feeders.forEach((fd,f)=>{const a=fd.a,fx=Math.cos(a)*(CYL_R+0.8),fz=Math.sin(a)*(CYL_R+0.8),fy=CYL_H*0.42,nx=Math.cos(a)*CYL_R,nz=Math.sin(a)*CYL_R;addYarnLine([new THREE.Vector3(fx,fy+2.2,fz),new THREE.Vector3(fx,fy,fz),new THREE.Vector3(nx,CYL_H*0.4,nz)],FC[f%FC.length]);});}else clearYarns();
+    const hud=document.getElementById('hud3d');const phase=PHASES[Math.floor((t*2)%6)];if(hud)hud.innerHTML=`<strong>Rotating cylinder — ${cfg.rpm} rpm</strong><br><span style="opacity:.85;font-size:9px">${phase.n}</span><br><span style="opacity:.6;font-size:9px">${phase.d}</span><br><span style="opacity:.4;font-size:9px">${cfg.feeders} feeders · ${cfg.rpm*cfg.feeders} c/min</span>`;
+    renderer.render(scene,camera);
+  }loop();
+}
+
+// ── IDEAL SETUP (mobile) ──
+function renderIdealSetup(){
+  const p=document.getElementById('panel');if(!simData.cfg){p.innerHTML='<div class="empty"><p>Run simulation first.</p></div>';return;}
+  p.innerHTML=`<div style="margin-bottom:14px"><div style="font-size:15px;font-weight:700;margin-bottom:4px">Ideal setup</div><div style="font-size:12px;color:var(--text2);margin-bottom:14px">AI recommendations for structure and yarn</div><div class="btn-row"><button class="btn primary" id="ideal-btn" onclick="generateIdealM()">✨ Generate</button>${idealRecs?`<button class="btn" onclick="generateIdealM(true)">↻</button>`:''}</div></div>
+  ${idealRecs?renderIdealContentM():`<div class="empty"><div class="ei">✨</div><p>Tap Generate for AI recommendations.</p></div>`}`;
+}
+function renderIdealContentM(){
+  if(!idealRecs)return'';const rec=idealRecs,cfg=simData.cfg;
+  function dr(label,cur,ideal,unit='',hib=null){const c=String(cur),id=String(ideal);if(c===id)return`<tr><td style="color:var(--text2)">${label}</td><td>${c}${unit}</td><td style="color:var(--text3)">→</td><td>${id}${unit}</td></tr>`;const nc=parseFloat(c),ni=parseFloat(id);let better=null;if(!isNaN(nc)&&!isNaN(ni)&&hib!==null)better=hib?ni>nc:ni<nc;const col=better===null?'var(--blue)':better?'var(--lime)':'var(--amber)';return`<tr><td style="color:var(--text2)">${label}</td><td>${c}${unit}</td><td style="color:${col}">${better===null?'→':better?'↑':'↓'}</td><td style="color:${col};font-weight:700">${id}${unit}</td></tr>`;}
+  return`<div class="alert alert-info" style="margin-bottom:12px">${rec.summary||'Recommendations generated.'}</div>${rec.canApply!==false?`<button class="btn success full" onclick="applyIdealM()" style="margin-bottom:12px">✓ Apply</button>`:''}
+  <div class="card"><div class="card-title">Machine &amp; stitch</div><table class="ideal-diff-table"><tbody>${dr('Gauge',cfg.gauge,rec.gauge||cfg.gauge,' npi',null)}${dr('Speed',cfg.rpm,rec.rpm||cfg.rpm,' rpm',false)}${dr('Feeders',cfg.feeders,rec.feeders||cfg.feeders,'',true)}${dr('Stitch cam',cfg.stitchCam,rec.stitchCam||cfg.stitchCam,'',null)}${dr('Takedown',cfg.takedown,rec.takedown||cfg.takedown,'',false)}</tbody></table></div>
+  ${rec.yarnRec?`<div class="card"><div class="card-title">Yarn recommendation</div><div style="font-size:12px;line-height:1.7">${rec.yarnRec}</div></div>`:''}
+  ${rec.reasoning?`<div class="card"><div class="card-title">Reasoning</div>${Array.isArray(rec.reasoning)?rec.reasoning.map(r=>`<div class="alert alert-info" style="margin-bottom:6px;font-size:11px"><strong>${r.param}:</strong> ${r.reason}</div>`).join(''):`<div style="font-size:12px;line-height:1.65">${rec.reasoning.replace(/\n/g,'<br>')}</div>`}</div>`:''}
+  ${rec.warnings?.length?rec.warnings.map(w=>`<div class="alert alert-warn" style="font-size:11px">${w}</div>`).join(''):''}`;
+}
+async function generateIdealM(force){
+  if(idealLoading)return;if(!apiKey){alert('Enter API key in Setup (⚙).');return;}if(!simData.cfg)return;
+  idealLoading=true;const btn=document.getElementById('ideal-btn');if(btn)btn.textContent='Generating...';
+  const cfg=simData.cfg,{risks,stats}=simData;
+  const yarnTxt=cfg.yarnSpecs.map(y=>`Feed ${y.idx} (${y.role}): ${y.fiber} Ne${y.ne}, ${y.twist}TPI ${y.twistDir}`).join('\n');
+  const prompt=`Circular weft knitting specialist. Return ONLY JSON.\nSETUP: ${cfg.structInfo.n}, cylinder ${cfg.diameter}", gauge ${cfg.gauge}, ${cfg.feeders} feeders, ${cfg.rpm}rpm, stitch cam ${cfg.stitchCam}, takedown ${cfg.takedown}\nYarns:\n${yarnTxt}\nProps: ${stats.gsm}g/m², ${stats.cpi}×${stats.wpi}, ${stats.stretchPct}% stretch\nRisks: spirality ${risks.spirality}%, barré ${risks.barre}%, press-off ${risks.pressoff}%, cockling ${risks.cockling}%, dimensional ${risks.dimensional}%\nReturn ONLY JSON: {"summary":"...","gauge":N,"rpm":N,"feeders":N,"stitchCam":N,"takedown":N,"yarnRec":"...","reasoning":[{"param":"...","reason":"..."}],"warnings":["..."],"canApply":true}`;
+  try{const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1200,system:'Circular weft knitting specialist. Return ONLY valid JSON.',messages:[{role:'user',content:prompt}]})});const data=await resp.json();idealRecs=JSON.parse((data.content?.[0]?.text||'{}').replace(/```json|```/g,'').trim());}catch(e){idealRecs={summary:'Error: '+e.message,canApply:false};}
+  idealLoading=false;renderIdealSetup();
+}
+function applyIdealM(){if(!idealRecs)return;['gauge','rpm','feeders','stitchCam','takedown'].forEach(k=>{if(idealRecs[k]!==undefined&&idealRecs[k]!==null)machine[k]=idealRecs[k];});simulate();alert('Applied!');}
+
+// ── APPEARANCE (mobile) ──
+function renderAppearance(){
+  const p=document.getElementById('panel');if(!simData.cfg){p.innerHTML='<div class="empty"><p>Run simulation first.</p></div>';return;}
+  p.innerHTML=`<div class="section-title" style="margin-bottom:4px">Fabric appearance</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center"><label style="font-size:12px;color:var(--text2)">Light <input type="range" id="ap-light" min="0" max="360" value="45" style="width:70px;vertical-align:middle;accent-color:var(--green)" oninput="drawApSwatch()"></label><label style="font-size:12px;color:var(--text2)">Zoom <input type="range" id="ap-zoom" min="1" max="4" step="0.1" value="2" style="width:70px;vertical-align:middle;accent-color:var(--green)" oninput="drawApStruct()"></label></div>
+  <div style="margin-bottom:12px"><div style="font-size:11px;color:var(--text3);margin-bottom:6px">Technical face</div><canvas id="ap-struct" class="main-canvas" style="height:200px"></canvas></div>
+  <div><div style="font-size:11px;color:var(--text3);margin-bottom:6px">Rendered swatch</div><canvas id="ap-swatch" class="main-canvas" style="height:200px"></canvas><div id="ap-info" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"></div></div>`;
+  setTimeout(()=>{drawApStruct();drawApSwatch();},30);
+}
+function drawApStruct(){
+  const canvas=document.getElementById('ap-struct');if(!canvas)return;const cfg=simData.cfg;if(!cfg)return;
+  const zoom=parseFloat(document.getElementById('ap-zoom')?.value||2);
+  const W=canvas.offsetWidth,H=200;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;canvas.style.height='200px';
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);ctx.fillStyle='#0a0e1a';ctx.fillRect(0,0,W,H);
+  const st=cfg.structInfo,ground=cfg.yarnSpecs[0],yc=fiberColor(ground.fiber);
+  const cols=Math.round(8*zoom),rows=Math.round(6*zoom),cW=W/cols,cH=H/rows;
+  const skew=(simData.risks.spirality/95)*0.3*(ground.twistDir==='Z'?1:-1);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=c*cW+cW/2+(r-rows/2)*skew*cW*0.5,y=r*cH+cH/2;let act='K';if(cfg.structure==='pique'&&((r+c)%2===0))act='T';else if(cfg.structure==='jacquard'&&(c%4===0))act='M';else if(st.rib&&c%2===1)act='B';const col=act==='T'?'#EF9F27':act==='B'?shade(yc,0.6):yc;ctx.strokeStyle=col;ctx.lineWidth=Math.max(1.2,ground.diam*3);ctx.lineCap='round';ctx.globalAlpha=act==='M'?0.25:0.85;const lw=cW*0.42,lh=cH*0.6;ctx.beginPath();ctx.moveTo(x-lw,y+lh*0.5);ctx.bezierCurveTo(x-lw*0.7,y-lh*0.5,x-lw*0.15,y-lh*0.6,x,y-lh*0.15);ctx.bezierCurveTo(x+lw*0.15,y-lh*0.6,x+lw*0.7,y-lh*0.5,x+lw,y+lh*0.5);ctx.stroke();ctx.globalAlpha=1;}
+  ctx.fillStyle='rgba(255,255,255,0.2)';ctx.font='9px system-ui';ctx.fillText(`${st.n}${skew!==0?' · skew':''}`,6,H-5);
+}
+function drawApSwatch(){
+  const canvas=document.getElementById('ap-swatch');if(!canvas)return;const cfg=simData.cfg;if(!cfg)return;
+  const W=canvas.offsetWidth,H=200;canvas.width=W*devicePixelRatio;canvas.height=H*devicePixelRatio;canvas.style.height='200px';
+  const ctx=canvas.getContext('2d');ctx.scale(devicePixelRatio,devicePixelRatio);
+  const lightA=(parseFloat(document.getElementById('ap-light')?.value||45)*Math.PI/180),lx=Math.cos(lightA),ly=Math.sin(lightA);
+  const st=cfg.structInfo,ground=cfg.yarnSpecs[0],yc=fiberColor(ground.fiber);
+  const SHEEN={cotton:0.08,polyester:0.6,nylon:0.5,wool:0.04,acrylic:0.3,viscose:0.45,elastane:0.4,modal:0.35};const sheen=SHEEN[ground.fiber]||0.2;
+  ctx.fillStyle='#161a26';ctx.fillRect(0,0,W,H);
+  const cpi=simData.stats.cpi,wpi=simData.stats.wpi,cellW=W/Math.min(wpi*0.6,24),cellH=H/Math.min(cpi*0.6,20),yarnR=Math.max(1.3,Math.min(cellW*0.3,ground.diam*4));
+  for(let row=0;row<Math.ceil(H/cellH)+1;row++){const y0=row*cellH;for(let col=0;col<Math.ceil(W/cellW)+1;col++){const x=col*cellW+(row%2)*cellW*0.5;const nx=-Math.sin(col*0.3)*0.6,ny=0.8,ld=Math.max(0,nx*lx+ny*ly);const br=Math.min(1,0.3+ld*0.5+sheen*Math.pow(Math.max(0,ld),12));const rgb=hexToRgb(yc).split(',').map(Number);ctx.strokeStyle=`rgb(${Math.round(rgb[0]*br)},${Math.round(rgb[1]*br)},${Math.round(rgb[2]*br)})`;ctx.lineWidth=yarnR;ctx.lineCap='round';const lw=cellW*0.45,lh=cellH*0.6;ctx.beginPath();ctx.moveTo(x-lw,y0+lh*0.4);ctx.bezierCurveTo(x-lw*0.7,y0-lh*0.5,x-lw*0.15,y0-lh*0.6,x,y0-lh*0.15);ctx.bezierCurveTo(x+lw*0.15,y0-lh*0.6,x+lw*0.7,y0-lh*0.5,x+lw,y0+lh*0.4);ctx.stroke();if(sheen>0.3){const gr=ctx.createRadialGradient(x,y0-lh*0.2,0,x,y0-lh*0.2,yarnR*1.6);gr.addColorStop(0,`rgba(255,255,255,${sheen*0.5})`);gr.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(x,y0-lh*0.2,yarnR*1.6,0,Math.PI*2);ctx.fill();}}}
+  const vig=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.33,W/2,H/2,Math.min(W,H)*0.68);vig.addColorStop(0,'rgba(0,0,0,0)');vig.addColorStop(1,'rgba(0,0,0,0.4)');ctx.fillStyle=vig;ctx.fillRect(0,0,W,H);
+  const info=document.getElementById('ap-info');const elas=ground.fiber==='elastane'?'high stretch':st.rib?'good stretch':'low stretch';
+  if(info)info.innerHTML=[`${ground.fiber} Ne${ground.ne}`,`${cpi}×${wpi}`,`${simData.stats.gsm} g/m²`,elas].map(t=>`<span style="background:var(--bg3);font-size:10px;padding:4px 8px;border-radius:5px">${t}</span>`).join('');
+}
+
+// ── AI (mobile) ──
+function renderAI(){
+  const p=document.getElementById('panel');
+  p.innerHTML=`<div class="ai-sug-row"><div class="ai-sug" onclick="triggerAIM('Why is my single jersey spiraling and how do I fix it?')">Fix spirality</div><div class="ai-sug" onclick="triggerAIM('How do I eliminate barré streaks?')">Fix barré</div><div class="ai-sug" onclick="triggerAIM('What stitch cam prevents press-offs?')">Stitch cam</div><div class="ai-sug" onclick="triggerAIM('Setup for stable low-shrinkage cotton t-shirt?')">Stable t-shirt</div></div>
+  <div class="ai-messages" id="ai-msgs">${aiMessages.map(m=>`<div class="ai-msg ${m.role}">${m.content.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')}</div>`).join('')}</div>
+  <div class="ai-input-wrap"><button class="btn" style="font-size:11px;padding:7px 12px;margin-bottom:8px;border-radius:20px" onclick="injectCtxM()">📋 Send setup</button><div class="ai-input-row"><input type="text" id="ai-inp" placeholder="Ask about spirality, barré, stitch cam..." onkeydown="if(event.key==='Enter')sendAIM()"><button class="ai-send" onclick="sendAIM()">↑</button></div></div>`;
+  scrollAIM();
+}
+function scrollAIM(){setTimeout(()=>{const m=document.getElementById('ai-msgs');if(m)m.scrollTop=m.scrollHeight;},50);}
+function injectCtxM(){if(!simData.cfg)return;const{cfg,risks,stats}=simData;const inp=document.getElementById('ai-inp');if(inp)inp.value=`Setup: ${cfg.structInfo.n}, ${cfg.diameter}", gauge ${cfg.gauge}, ${cfg.feeders} feeders, ${cfg.rpm}rpm, stitch cam ${cfg.stitchCam}. Yarns: ${cfg.yarnSpecs.map(y=>`${y.fiber} Ne${y.ne} ${y.twist}TPI ${y.twistDir}`).join(', ')}. Risks: spirality ${risks.spirality}%, barré ${risks.barre}%, press-off ${risks.pressoff}%, dimensional ${risks.dimensional}%. Please analyze.`;}
+function triggerAIM(msg){const inp=document.getElementById('ai-inp');if(inp)inp.value=msg;sendAIM();}
+async function sendAIM(){
+  const inp=document.getElementById('ai-inp');if(!inp)return;const msg=inp.value.trim();if(!msg||aiLoading)return;if(!apiKey){alert('Enter API key in Setup (⚙).');return;}
+  inp.value='';aiMessages.push({role:'user',content:msg});aiLoading=true;const cfg=simData.cfg;
+  const ctxStr=cfg?`\n\nSetup: ${cfg.structInfo.n}, ${cfg.diameter}" cylinder, gauge ${cfg.gauge}, ${cfg.feeders} feeders, ${cfg.rpm}rpm, stitch cam ${cfg.stitchCam}, yarns: ${cfg.yarnSpecs.map(y=>`${y.fiber} Ne${y.ne}`).join(', ')}.`:'';
+  const msgEl=document.createElement('div');msgEl.className='ai-msg assistant loading';msgEl.textContent='Analyzing…';const m=document.getElementById('ai-msgs');if(m){m.appendChild(msgEl);scrollAIM();}
+  try{const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,system:`You are a circular weft knitting engineering specialist. Expert in single jersey, rib, interlock, fleece structures; cam settings; spirality, barré, press-off defects; yarn count and twist. Give precise, actionable answers with specific values. Keep concise for mobile.${ctxStr}`,messages:aiMessages})});const data=await resp.json();aiMessages.push({role:'assistant',content:data.content?.[0]?.text||'Unable to get response.'});}catch(e){aiMessages.push({role:'assistant',content:'Error: '+e.message});}
+  aiLoading=false;renderAI();
+}
+
+// ── EXPORT (mobile) ──
+function renderExport(){
+  const p=document.getElementById('panel');if(!simData.cfg){p.innerHTML='<div class="empty"><p>Run simulation first.</p></div>';return;}
+  const{cfg,risks,stats}=simData;const date=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const maxR=Math.max(...Object.values(risks)),status=maxR>60?'CRITICAL':maxR>35?'REVIEW REQUIRED':'APPROVED',sc=maxR>60?'#c0392b':maxR>35?'#d68910':'#1e8449';
+  p.innerHTML=`<div class="btn-row"><button class="btn success" onclick="printReportM()">🖨 Print/PDF</button><button class="btn" onclick="copyReportM()">📋 Copy</button></div>
+  <div class="exp-preview" id="exp-preview">
+    <div style="border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><div style="font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:#888;margin-bottom:3px">Circular Knitting R&D</div><h1>${cfg.structInfo.n} · ${cfg.diameter}"</h1><div style="font-size:9px;color:#888;margin-top:2px">${date}</div></div><div style="text-align:right"><div style="font-size:8px;color:#888;margin-bottom:3px">Status</div><div style="background:${sc}22;color:${sc};font-size:9px;font-weight:bold;padding:4px 8px;border-radius:4px;border:1px solid ${sc}44">${status}</div></div></div>
+    <h2>Machine</h2><table class="exp-table">${[['Structure',cfg.structInfo.n],['Cylinder',cfg.diameter+'"'],['Gauge',cfg.gauge+' npi'],['Feeders',cfg.feeders],['Speed',cfg.rpm+' rpm'],['Stitch cam',cfg.stitchCam],['Takedown',cfg.takedown]].map(([l,v])=>`<tr><td style="color:#555">${l}</td><td>${v}</td></tr>`).join('')}</table>
+    <h2>Yarn feeds</h2>${cfg.yarnSpecs.map(y=>`<div style="margin-bottom:5px;padding:4px 0;border-bottom:0.5px solid #eee"><strong>Feed ${y.idx}: ${y.fiber} Ne${y.ne}</strong><br><span style="color:#666">${y.role} · ${y.twist}TPI ${y.twistDir} · Ø${y.diam}mm</span></div>`).join('')}
+    <h2>Properties</h2><table class="exp-table">${[['Weight',stats.gsm+' g/m²'],['CPI×WPI',stats.cpi+'×'+stats.wpi],['Stretch',stats.stretchPct+'%'],['Tube width',stats.tubeWidth+' cm'],['Output',stats.prodKgH+' kg/h']].map(([l,v])=>`<tr><td style="color:#555">${l}</td><td>${v}</td></tr>`).join('')}</table>
+    <h2>Defect risks</h2>${Object.entries(risks).map(([k,v])=>{const c=v>60?'#c0392b':v>35?'#d68910':'#1e8449';const l=v>60?'HIGH':v>35?'MEDIUM':'LOW';return`<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px"><span style="font-size:9px;color:#555;width:120px;flex-shrink:0">${RLBLS[k]}</span><div style="flex:1;height:5px;background:#eee;border-radius:3px;overflow:hidden"><div style="width:${v}%;height:100%;background:${c}"></div></div><span style="font-size:9px;font-weight:bold;color:${c};width:50px;text-align:right">${l} ${v}%</span></div>`;}).join('')}
+    <div style="margin-top:12px;padding:8px 10px;background:#f8f8f6;border-left:2px solid #aaa;font-size:9px;color:#555;line-height:1.6">Simulated. Validate spirality after wash and dimensional stability after relaxation.</div>
+  </div>`;
+}
+function printReportM(){const el=document.getElementById('exp-preview');if(!el)return;const w=window.open('','_blank');w.document.write(`<!DOCTYPE html><html><head><title>Knit Report</title><style>body{font-family:Georgia,serif;margin:24px;color:#111;font-size:11px}h1{font-size:18px}h2{font-size:10px;text-transform:uppercase;border-bottom:1px solid #ddd;padding-bottom:3px;margin:12px 0 6px;color:#555}table{width:100%;border-collapse:collapse}td{padding:2px 0}td:last-child{text-align:right;font-weight:bold}@media print{body{margin:0}@page{margin:15mm}}</style></head><body>${el.outerHTML}<script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();}
+function copyReportM(){if(!simData.cfg)return;const{cfg,risks,stats}=simData;const yarnTxt=cfg.yarnSpecs.map(y=>`  Feed ${y.idx}: ${y.fiber} Ne${y.ne}, ${y.twist}TPI ${y.twistDir}, ${y.role}`).join('\n');const text=`CIRCULAR KNITTING R&D REPORT\n${new Date().toLocaleDateString()}\n\nMACHINE: ${cfg.structInfo.n} | ${cfg.diameter}" | ${cfg.gauge}g | ${cfg.feeders} feeders | ${cfg.rpm}rpm\nStitch cam ${cfg.stitchCam} | Takedown ${cfg.takedown}\n\nYARNS:\n${yarnTxt}\n\nPROPS: ${stats.gsm}g/m² | ${stats.cpi}×${stats.wpi} | ${stats.stretchPct}% | ${stats.prodKgH}kg/h\n\nRISKS:\n${Object.entries(risks).map(([k,v])=>`  ${RLBLS[k]}: ${v}% (${v>60?'HIGH':v>35?'MED':'LOW'})`).join('\n')}`;navigator.clipboard.writeText(text).then(()=>alert('Copied!')).catch(()=>alert('Copy failed.'));}
+
+// ── INIT ──
+applyPresetM('tshirt_sj');
+</script></body></html>
